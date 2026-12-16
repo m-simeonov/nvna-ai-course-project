@@ -1,1 +1,1 @@
-# nvna-ai-course-project# NVNA AI Course Project
+# NVNA AI Course Project
