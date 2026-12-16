@@ -1,2 +1,11 @@
-docs/learning_materials
 .env
+
+.DS_Store
+.idea/
+.venv/
+
+docs/researches/
+docs/learning_materials/
+
+data/website_classification/raw/*.csv
+data/website_classification/processed/
