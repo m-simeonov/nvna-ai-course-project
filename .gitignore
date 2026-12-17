@@ -9,3 +9,5 @@ docs/learning_materials/
 
 data/website_classification/raw/*.csv
 data/website_classification/processed/
+
+__pycache__/
