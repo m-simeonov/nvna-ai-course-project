@@ -10,7 +10,7 @@
 
 | Папка | Съдържание | Задачи от плана |
 |---|---|---|
-| `docs/project/plans/` | планът и главите на документа | всички |
+| `docs/project/plans/` | индекс на плана + `tasks/` (по файл на задача) | всички |
 | `docs/researches/` | учебните материали по дисциплините, само локално за справка; не са в git | — |
 | `data/website_classification/` | данните в слоеве raw / raw_sample / generated / processed, виж [`data/README.md`](data/README.md) | 2, 5, 6 |
 | `config/` | MCC таблица, политика, правила, LLM конфигурация | 4, 9, 12 |
