@@ -1,0 +1,73 @@
+{
+  "exported_at": "2026-12-17T07:33:38.987309+00:00",
+  "tool": "scripts/export_ai_session_logs.py",
+  "export_config": "/Users/martin.simeonov/projects/nvna-ai-course-project/docs/ai_session_logs/export_config.json",
+  "default_model": "Claude Sonnet",
+  "transcripts_dir": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts",
+  "session_count": 6,
+  "total_source_bytes": 1156871,
+  "total_archive_bytes": 136032,
+  "compression_ratio": 0.1176,
+  "sessions": [
+    {
+      "session_id": "158f3372-df47-49a4-b270-ff0e2f36934c",
+      "model": "Claude Sonnet",
+      "source_file": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts/158f3372-df47-49a4-b270-ff0e2f36934c/158f3372-df47-49a4-b270-ff0e2f36934c.jsonl",
+      "turn_count": 162,
+      "source_bytes": 852460,
+      "archive_file": "158f3372-df47-49a4-b270-ff0e2f36934c.jsonl.gz",
+      "archive_bytes": 93488,
+      "sha256": "7a3a90580583d495ca3718e65a2e57d1e299fa02ed6d778d0605fab1446457a4"
+    },
+    {
+      "session_id": "388b7c0b-67d7-4a76-bbae-ef72bbad2e10",
+      "model": "Claude Sonnet",
+      "source_file": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts/388b7c0b-67d7-4a76-bbae-ef72bbad2e10/388b7c0b-67d7-4a76-bbae-ef72bbad2e10.jsonl",
+      "turn_count": 9,
+      "source_bytes": 74486,
+      "archive_file": "388b7c0b-67d7-4a76-bbae-ef72bbad2e10.jsonl.gz",
+      "archive_bytes": 4687,
+      "sha256": "85e519471d104f4a61c4c324fb1ff892765a5a774596e6be6b667e958aa58955"
+    },
+    {
+      "session_id": "44e66c2a-1f81-4968-ba57-7c784a655f9b",
+      "model": "Claude Sonnet",
+      "source_file": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts/44e66c2a-1f81-4968-ba57-7c784a655f9b/44e66c2a-1f81-4968-ba57-7c784a655f9b.jsonl",
+      "turn_count": 12,
+      "source_bytes": 27531,
+      "archive_file": "44e66c2a-1f81-4968-ba57-7c784a655f9b.jsonl.gz",
+      "archive_bytes": 8302,
+      "sha256": "7a7dfa10077ba50678af9b4f75cd5259e2ab5c517ce6c12d665b6f72c7f25a43"
+    },
+    {
+      "session_id": "63b5135f-c0eb-4aa9-9a51-a580a72377f9",
+      "model": "Claude Sonnet",
+      "source_file": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts/63b5135f-c0eb-4aa9-9a51-a580a72377f9/63b5135f-c0eb-4aa9-9a51-a580a72377f9.jsonl",
+      "turn_count": 31,
+      "source_bytes": 115637,
+      "archive_file": "63b5135f-c0eb-4aa9-9a51-a580a72377f9.jsonl.gz",
+      "archive_bytes": 10355,
+      "sha256": "48705fa4a85a3bb633712542cee959223d6da3ec698e645a3724862dc3e48b3c"
+    },
+    {
+      "session_id": "87b6f8a7-941a-45f4-918c-95a56e839e21",
+      "model": "Claude Sonnet",
+      "source_file": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts/87b6f8a7-941a-45f4-918c-95a56e839e21/87b6f8a7-941a-45f4-918c-95a56e839e21.jsonl",
+      "turn_count": 6,
+      "source_bytes": 16753,
+      "archive_file": "87b6f8a7-941a-45f4-918c-95a56e839e21.jsonl.gz",
+      "archive_bytes": 3078,
+      "sha256": "021ebaf1e495871108cb66b6ff191836515b56f6fff9bc24cf88b00ff6291a3c"
+    },
+    {
+      "session_id": "f02fa0b2-1e49-410d-af3d-2eb6dd09c69e",
+      "model": "Claude Sonnet",
+      "source_file": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts/f02fa0b2-1e49-410d-af3d-2eb6dd09c69e/f02fa0b2-1e49-410d-af3d-2eb6dd09c69e.jsonl",
+      "turn_count": 22,
+      "source_bytes": 70004,
+      "archive_file": "f02fa0b2-1e49-410d-af3d-2eb6dd09c69e.jsonl.gz",
+      "archive_bytes": 16122,
+      "sha256": "4f7cc45c24957cc028a42007640b20b047cb29e5f7a9667478611fcf2188050c"
+    }
+  ]
+}

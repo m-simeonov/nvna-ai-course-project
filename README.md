@@ -23,6 +23,18 @@
 | `web/` | HTML/JS страница | 13 |
 | `tests/` | тестове | 9–11 |
 
+## Лог на AI сесиите
+
+Университетът изисква архив на разговорите с AI асистента. Компактните архиви (gzip JSONL с дата, час и модел) са в [`docs/ai_session_logs/archive/`](docs/ai_session_logs/archive/), а описанието е в [`docs/ai_session_logs/README.md`](docs/ai_session_logs/README.md).
+
+Обновяване:
+
+```bash
+python3 scripts/export_ai_session_logs.py
+```
+
+Моделът по сесии се задава в `docs/ai_session_logs/export_config.json`.
+
 ## Пускане
 
 Ще бъде описано, когато бъдат готови API-то и Docker (задачи 10 и 14).
