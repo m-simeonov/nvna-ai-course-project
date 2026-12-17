@@ -1,0 +1,26 @@
+input:
+  path: data/website_classification/raw/classification-dataset-v1.csv
+
+output:
+  # Всяка версия се получава от предишната с още една стъпка (v2 включва v1).
+  # Редът на стъпките е в STEPS в prepare.py.
+  v1_no_js_css: data/website_classification/processed/v1_no_js_css.csv
+  v2_clean_whitespace: data/website_classification/processed/v2_clean_whitespace.csv
+  v3_cap_lengths: data/website_classification/processed/v3_cap_lengths.csv
+
+# Максимална дължина (в знаци) по колона за стъпката v3_cap_lengths.
+# Фиксирани числа: границата `iqr_log` (Q3 + 1.5 * IQR върху ln(1 + дължина)),
+# изчислена веднъж върху v2 (виж docs/project/data_reports/02_v2_clean_whitespace.md).
+# При реална употреба се прилагат същите числа. company_name не се съкращава.
+caps:
+  homepage_text: 24701
+  h1: 460
+  h2: 1776
+  h3: 2305
+  nav_link_text: 4334
+  meta_keywords: 1361
+  meta_description: 437
+
+reports:
+  # Профил на данните за всеки етап (малки Markdown файлове, влизат в git).
+  dir: docs/project/data_reports
