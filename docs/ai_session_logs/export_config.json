@@ -1,0 +1,6 @@
+{
+  "platform": "Cursor",
+  "default_model": "Claude Sonnet",
+  "note": "Cursor не записва модела в agent-transcripts. default_model важи за всички сесии; за друг модел в конкретен чат добави sessions.<id>.model.",
+  "sessions": {}
+}
