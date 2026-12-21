@@ -4,10 +4,10 @@
   "export_config": "/Users/martin.simeonov/projects/nvna-ai-course-project/docs/ai_session_logs/export_config.json",
   "default_model": "Claude Sonnet",
   "transcripts_dir": "/Users/martin.simeonov/.cursor/projects/Users-martin-simeonov-projects-nvna-ai-course-project/agent-transcripts",
-  "session_count": 6,
-  "total_source_bytes": 1156871,
-  "total_archive_bytes": 136032,
-  "compression_ratio": 0.1176,
+  "session_count": 9,
+  "total_source_bytes": 1161312,
+  "total_archive_bytes": 137703,
+  "compression_ratio": 0.1186,
   "sessions": [
     {
       "session_id": "158f3372-df47-49a4-b270-ff0e2f36934c",
@@ -68,6 +68,26 @@
       "archive_file": "f02fa0b2-1e49-410d-af3d-2eb6dd09c69e.jsonl.gz",
       "archive_bytes": 16122,
       "sha256": "4f7cc45c24957cc028a42007640b20b047cb29e5f7a9667478611fcf2188050c"
+    },
+    {
+      "session_id": "e4fd8464-3d01-458c-af9d-a766e1801a3c",
+      "model": "Claude Sonnet",
+      "note": "very short hand-written summary of the chat, not an automatic export; source_bytes is the size of the summary",
+      "turn_count": 8,
+      "source_bytes": 4441,
+      "archive_file": "e4fd8464-3d01-458c-af9d-a766e1801a3c.jsonl.gz",
+      "archive_bytes": 1671,
+      "sha256": "8cc44c75eab561d831828c94bb094e9f3466275764481918e81903d8e9073f0a"
+    },
+    {
+      "session_id": "9c1084b4-e9fe-4b1b-a01a-cbb579052288",
+      "model": "Auto",
+      "note": "very short hand-written summary of the chat, not an automatic export; source_bytes is the size of the summary",
+      "turn_count": 6,
+      "source_bytes": 3263,
+      "archive_file": "9c1084b4-e9fe-4b1b-a01a-cbb579052288.jsonl.gz",
+      "archive_bytes": 1371,
+      "sha256": "720c017e6ebc4f2f85730f92af20241a1b2977af6cd4ef61b1a6995823b527e6"
     }
   ]
 }
