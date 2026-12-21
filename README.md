@@ -4,6 +4,8 @@
 
 Системата чете публичния сайт на търговец, NLP модел определя реалната му дейност, а правила я сравняват с декларирания MCC код. Резултатът е решение `APPROVE`, `EDD`, `MANUAL_REVIEW` или `REJECT` с причини. Пълният план е в [`docs/project/plans/01_epic_plan.md`](docs/project/plans/01_epic_plan.md).
 
+**Карта на идеята** (изпратена за оценка, 21.12.2026): [`docs/task/02_idea_card.md`](docs/task/02_idea_card.md). Проверка на формулировката спрямо изискванията: [`docs/task/01_task_formulation_and_idea_check.md`](docs/task/01_task_formulation_and_idea_check.md).
+
 ## Структура
 
 Папките следват етапите: данни → модел → услуга.
