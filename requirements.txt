@@ -1,3 +1,7 @@
 pandas>=3.0
 PyYAML>=6.0
 beautifulsoup4>=4.12
+langdetect>=1.0.9
+scikit-learn>=1.5
+scipy>=1.11
+joblib>=1.4

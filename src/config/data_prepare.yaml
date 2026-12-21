@@ -4,23 +4,58 @@ input:
 output:
   # Всяка версия се получава от предишната с още една стъпка (v2 включва v1).
   # Редът на стъпките е в STEPS в prepare.py.
-  v1_no_js_css: data/website_classification/processed/v1_no_js_css.csv
-  v2_clean_whitespace: data/website_classification/processed/v2_clean_whitespace.csv
-  v3_cap_lengths: data/website_classification/processed/v3_cap_lengths.csv
+  v1_clean_text: data/website_classification/processed/v1_clean_text.csv
+  v2_cap_lengths: data/website_classification/processed/v2_cap_lengths.csv
+  v3_dedup_website: data/website_classification/processed/v3_dedup_website.csv
+  v4_language: data/website_classification/processed/v4_language.csv
+  v5_blocks: data/website_classification/processed/v5_blocks.csv
+  v6_split:
+    train: data/website_classification/processed/v6_split_train.csv
+    validation: data/website_classification/processed/v6_split_validation.csv
+    test: data/website_classification/processed/v6_split_test.csv
 
-# Максимална дължина (в знаци) по колона за стъпката v3_cap_lengths.
-# Фиксирани числа: границата `iqr_log` (Q3 + 1.5 * IQR върху ln(1 + дължина)),
-# изчислена веднъж върху v2 (виж docs/project/data_reports/02_v2_clean_whitespace.md).
-# При реална употреба се прилагат същите числа. company_name не се съкращава.
+# Стъпка v6_split: пропорции (сума = 1), стратифицирано по Category.
+split:
+  train: 0.70
+  validation: 0.15
+  test: 0.15
+  random_state: 42
+
+# Максимална дължина (в знаци) по колона за стъпката v2_cap_lengths.
+# Фиксирани числа, изчислени веднъж върху v1 (виж отчета 01_v1_clean_text.md,
+# раздел Outliers). При реална употреба се прилагат същите числа.
+# company_name не се съкращава.
+#
+# Правило: `lognormal_975` (analysis.outlier_threshold). ln(1 + дължина) е
+# приблизително нормално, затова граница = m + 1.96 * s, където m е медианата, а
+# s = IQR / 1.349 е устойчива оценка на сигмата. Това е 97.5-ият перцентил: над
+# границата са около 2.5% от клетките. При nav_link_text, h2 и h3 log-дължината е
+# почти нормална (асиметрия и ексцес до 0.2). При homepage_text и meta_keywords
+# опашките са по-тежки (ексцес 3.5 и 2.3), затова оценката е устойчива (медиана и
+# IQR, не средна и std). Проверка: F1 на модел само върху колоната с тази граница
+# е в рамките на 0.0005 от същото без граница (5 seed-а, TF-IDF + LinearSVC).
+#
+# Изключение: h1 и meta_description остават с `iqr_log` (Q3 + 1.5 * IQR). При тях
+# правилото не пасва: meta_description има силен пик около 155 знака (ексцес 5),
+# а с границата от `lognormal_975` F1 пада с 0.0010 (h1: 0.0014) спрямо без граница.
 caps:
-  homepage_text: 24701
-  h1: 460
-  h2: 1776
-  h3: 2305
-  nav_link_text: 4334
-  meta_keywords: 1361
-  meta_description: 437
+  homepage_text: 13948
+  h1: 394
+  h2: 751
+  h3: 901
+  nav_link_text: 1832
+  meta_keywords: 756
+  meta_description: 436
 
 reports:
   # Профил на данните за всеки етап (малки Markdown файлове, влизат в git).
   dir: docs/project/data_reports
+
+# Стъпка v4_language: махаме редове, които не са на английски (langdetect).
+# Ред се маха, когато вероятността за английски е под min_english_prob и текстът
+# има повече от min_words думи. По-кратките остават: за тях няма достатъчно
+# доказателство. sample_chars е колко знака от слепените полета гледа детекторът.
+language:
+  min_words: 10
+  min_english_prob: 0.5
+  sample_chars: 1500

@@ -11,3 +11,12 @@ data/website_classification/raw/*.csv
 data/website_classification/processed/
 
 __pycache__/
+
+# Task docs: only the two main .md files are tracked; the rest is local context
+docs/task/context/
+
+# Local experiments (not part of the project)
+experiments/
+
+/models/
+/reports/

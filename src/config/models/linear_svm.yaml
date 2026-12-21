@@ -1,0 +1,7 @@
+name: linear_svm
+model: LinearSVC
+params:
+  C: 0.5
+  class_weight: null
+  random_state: 42
+features: features/default.yaml

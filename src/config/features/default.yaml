@@ -1,0 +1,30 @@
+# Общи настройки за всички TF-IDF блокове в този набор.
+max_features: 100000
+sublinear_tf: true
+stop_words: english
+
+blocks:
+  company_name:
+    column: company_name
+    analyzer: word
+    ngram_range: [1, 1]
+    min_df: 3
+    weight: 1.0
+  website:
+    column: website
+    analyzer: char_wb
+    ngram_range: [3, 5]
+    min_df: 3
+    weight: 1.0
+  homepage_text:
+    column: homepage_text
+    analyzer: word
+    ngram_range: [1, 1]
+    min_df: 3
+    weight: 1.0
+  page_summary:
+    column: page_summary
+    analyzer: word
+    ngram_range: [1, 1]
+    min_df: 3
+    weight: 1.0

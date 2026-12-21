@@ -1,23 +1,23 @@
-# Профил на данните: 02_v2_clean_whitespace
+# Профил на данните: 01_v1_clean_text
 
 Генерирано от `src/data_prepare/analysis.py`.
 
 ## Обем
 
 - Редове: 73 974
-- Размер на файла: 364.7 MB
-- Знаци в текстовите колони: 357 200 405
+- Размер на файла: 358.2 MB
+- Знаци в текстовите колони: 350 699 342
 
 | column | non_null | null_share | blank | chars | char_share |
 |---|---|---|---|---|---|
-| company_name | 73 974 | 0.0% | 0 | 1 874 988 | 0.5% |
-| homepage_text | 72 671 | 1.8% | 0 | 295 486 281 | 82.7% |
-| h1 | 46 622 | 37.0% | 0 | 3 630 428 | 1.0% |
-| h2 | 53 208 | 28.1% | 0 | 9 529 633 | 2.7% |
-| h3 | 44 650 | 39.6% | 0 | 8 975 858 | 2.5% |
-| nav_link_text | 48 046 | 35.1% | 0 | 16 129 952 | 4.5% |
-| meta_keywords | 23 655 | 68.0% | 0 | 8 520 436 | 2.4% |
-| meta_description | 66 865 | 9.6% | 0 | 13 052 829 | 3.7% |
+| company_name | 73 967 | 0.0% | 0 | 1 874 037 | 0.5% |
+| homepage_text | 72 669 | 1.8% | 0 | 291 378 851 | 83.1% |
+| h1 | 46 558 | 37.1% | 0 | 3 379 349 | 1.0% |
+| h2 | 53 116 | 28.2% | 0 | 8 529 019 | 2.4% |
+| h3 | 44 521 | 39.8% | 0 | 8 004 011 | 2.3% |
+| nav_link_text | 48 037 | 35.1% | 0 | 16 058 751 | 4.6% |
+| meta_keywords | 23 653 | 68.0% | 0 | 8 513 066 | 2.4% |
+| meta_description | 66 855 | 9.6% | 0 | 12 962 258 | 3.7% |
 
 ## Разпределение на дължината
 
@@ -36,18 +36,18 @@
 | column | mean | median | std | cv | min | p25 | p75 | p99 | max | top1_share |
 |---|---|---|---|---|---|---|---|---|---|---|
 | company_name | 25 | 24 | 10 | 0.41 | 4 | 18 | 30 | 62 | 113 | 2.9% |
-| homepage_text | 4 066 | 2 887 | 6 735 | 1.66 | 1 | 1 634 | 4 843 | 21 319 | 624 955 | 10.3% |
-| h1 | 78 | 44 | 200 | 2.57 | 1 | 26 | 83 | 524 | 32 305 | 13.0% |
-| h2 | 179 | 111 | 281 | 1.57 | 1 | 52 | 215 | 1 139 | 15 088 | 11.3% |
-| h3 | 201 | 114 | 408 | 2.03 | 1 | 51 | 236 | 1 350 | 43 154 | 12.7% |
-| nav_link_text | 336 | 170 | 1 714 | 5.11 | 1 | 73 | 376 | 2 355 | 340 955 | 16.0% |
-| meta_keywords | 360 | 149 | 9 980 | 27.71 | 1 | 83 | 255 | 2 025 | 1 435 749 | 39.9% |
-| meta_description | 195 | 155 | 374 | 1.92 | 1 | 136 | 217 | 656 | 82 976 | 6.5% |
+| homepage_text | 4 010 | 2 838 | 6 682 | 1.67 | 1 | 1 596 | 4 776 | 21 231 | 624 955 | 10.4% |
+| h1 | 73 | 43 | 188 | 2.59 | 1 | 26 | 78 | 479 | 30 461 | 13.0% |
+| h2 | 161 | 97 | 261 | 1.63 | 1 | 46 | 190 | 1 030 | 14 062 | 11.7% |
+| h3 | 180 | 99 | 387 | 2.15 | 1 | 45 | 208 | 1 234 | 42 739 | 13.4% |
+| nav_link_text | 334 | 169 | 1 693 | 5.06 | 1 | 72 | 374 | 2 354 | 335 894 | 16.0% |
+| meta_keywords | 360 | 149 | 9 980 | 27.73 | 1 | 83 | 255 | 2 025 | 1 435 749 | 39.9% |
+| meta_description | 194 | 155 | 374 | 1.93 | 1 | 134 | 215 | 652 | 82 972 | 6.5% |
 
 ## Outliers (прекалено дълги клетки)
 
 Outlier е клетка, която е много по-дълга от обичайното. Границата е дължина в знаци.
-Клетка над нея е outlier. Сравняваме два метода:
+Клетка над нея е outlier. Сравняваме три метода:
 
 1. **percentile_99**: границата е p99, т.е. най-дългите 1% клетки. Проста е, но винаги
    маркира 1%, дори да няма истински аномалии.
@@ -57,48 +57,62 @@ Outlier е клетка, която е много по-дълга от обич�
    опашка надясно (повечето клетки са къси, малцина са огромни) и без логаритъм правилото
    маркира в повечето колони 6–9% от клетките, което е твърде много. Границата се връща
    обратно в знаци.
+3. **lognormal_975**: приемаме, че log(1 + дължина) е приблизително нормално.
+   Оценяваме m = медиана и s = IQR / 1,349 (при нормално разпределение IQR = 1,349 × сигма;
+   медианата и IQR не се влияят от самите outliers). Граница = m + 1,96 × s, т.е. 97,5-ият
+   перцентил на нормалното разпределение: при добро съответствие над границата са около
+   2,5% от клетките. Разликата с `iqr_log`: Tukey маркира само очевидните аномалии
+   (при нормално разпределение 0,35% от клетките), а това правило отрязва по-ранно.
 
 | column / method | threshold | cells | cell_share | char_share |
 |---|---|---|---|---|
-| company_name / percentile_99 | 62 | 690 | 0.9% | 2.8% |
-| company_name / iqr_log | 64 | 643 | 0.9% | 2.6% |
-| homepage_text / percentile_99 | 21 319 | 727 | 1.0% | 10.3% |
-| homepage_text / iqr_log | 24 701 | 517 | 0.7% | 8.7% |
-| h1 / percentile_99 | 524 | 465 | 1.0% | 12.9% |
-| h1 / iqr_log | 460 | 608 | 1.3% | 14.9% |
-| h2 / percentile_99 | 1 139 | 529 | 1.0% | 11.2% |
-| h2 / iqr_log | 1 776 | 205 | 0.4% | 6.6% |
-| h3 / percentile_99 | 1 350 | 447 | 1.0% | 12.7% |
-| h3 / iqr_log | 2 305 | 150 | 0.3% | 7.1% |
-| nav_link_text / percentile_99 | 2 355 | 481 | 1.0% | 16.0% |
-| nav_link_text / iqr_log | 4 334 | 127 | 0.3% | 9.2% |
+| company_name / percentile_99 | 62 | 685 | 0.9% | 2.8% |
+| company_name / iqr_log | 64 | 638 | 0.9% | 2.6% |
+| company_name / lognormal_975 | 50 | 2 106 | 2.8% | 6.9% |
+| homepage_text / percentile_99 | 21 231 | 727 | 1.0% | 10.4% |
+| homepage_text / iqr_log | 24 712 | 504 | 0.7% | 8.6% |
+| homepage_text / lognormal_975 | 13 948 | 1 906 | 2.6% | 17.3% |
+| h1 / percentile_99 | 479 | 464 | 1.0% | 12.9% |
+| h1 / iqr_log | 394 | 692 | 1.5% | 15.9% |
+| h1 / lognormal_975 | 208 | 2 494 | 5.4% | 30.5% |
+| h2 / percentile_99 | 1 030 | 531 | 1.0% | 11.7% |
+| h2 / iqr_log | 1 564 | 231 | 0.4% | 7.4% |
+| h2 / lognormal_975 | 751 | 1 051 | 2.0% | 17.0% |
+| h3 / percentile_99 | 1 234 | 445 | 1.0% | 13.3% |
+| h3 / iqr_log | 2 023 | 170 | 0.4% | 8.0% |
+| h3 / lognormal_975 | 901 | 885 | 2.0% | 19.0% |
+| nav_link_text / percentile_99 | 2 354 | 478 | 1.0% | 16.0% |
+| nav_link_text / iqr_log | 4 365 | 123 | 0.3% | 9.0% |
+| nav_link_text / lognormal_975 | 1 832 | 796 | 1.7% | 20.1% |
 | meta_keywords / percentile_99 | 2 025 | 237 | 1.0% | 39.9% |
-| meta_keywords / iqr_log | 1 361 | 426 | 1.8% | 43.6% |
-| meta_description / percentile_99 | 656 | 663 | 1.0% | 6.5% |
-| meta_description / iqr_log | 437 | 2 655 | 4.0% | 14.4% |
+| meta_keywords / iqr_log | 1 361 | 423 | 1.8% | 43.6% |
+| meta_keywords / lognormal_975 | 756 | 1 152 | 4.9% | 52.0% |
+| meta_description / percentile_99 | 652 | 663 | 1.0% | 6.5% |
+| meta_description / iqr_log | 436 | 2 597 | 3.9% | 14.2% |
+| meta_description / lognormal_975 | 308 | 7 872 | 11.8% | 28.7% |
 
 `threshold` е границата в знаци, `cells` е броят outliers, `cell_share` е делът им от клетките, а `char_share` е делът им от знаците на колоната.
 
 ## Дубликати
 
 - Напълно еднакви редове: 39
-- Повтарящ се `homepage_text`: 1 060
-- Текстове с еднакъв `homepage_text`, но различен `Category`: 99
+- Повтарящ се `homepage_text`: 1 066
+- Текстове с еднакъв `homepage_text`, но различен `Category`: 103
 
 ## Най-дългите клетки в `homepage_text`
 
 | ред | Category | website | length |
 |---|---|---|---|
 | 66080 | Consumer Staples | farmvilla.co.in | 624 955 |
-| 39598 | Corporate Services | sjpproperties.com | 556 322 |
+| 39598 | Corporate Services | sjpproperties.com | 552 264 |
 | 57328 | Consumer Discretionary | gonebeachin.com | 423 760 |
 | 50708 | Media, Marketing & Sales | eventorbiz.com | 422 235 |
-| 35154 | Corporate Services | blueforcestaffing.com | 344 412 |
-| 53868 | Media, Marketing & Sales | gabrielmarketing.com | 295 923 |
-| 64234 | Consumer Staples | buntingford-brewery.co.uk | 224 001 |
-| 35328 | Corporate Services | firstaidtraininginfo.co.uk | 207 804 |
-| 61466 | Consumer Discretionary | allianceglobaled.org | 182 440 |
-| 29911 | Professional Services | mdlab.org | 177 859 |
+| 35154 | Corporate Services | blueforcestaffing.com | 342 938 |
+| 53868 | Media, Marketing & Sales | gabrielmarketing.com | 295 353 |
+| 64234 | Consumer Staples | buntingford-brewery.co.uk | 223 431 |
+| 35328 | Corporate Services | firstaidtraininginfo.co.uk | 207 700 |
+| 61466 | Consumer Discretionary | allianceglobaled.org | 182 347 |
+| 29911 | Professional Services | mdlab.org | 177 744 |
 
 ## Класове
 
