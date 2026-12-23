@@ -1,6 +1,21 @@
+"""Подготовка на данните v1–v6 (чистене → блокове → train/val/test).
+
+Как се пуска — от корена на проекта (първо pip install -r requirements.txt):
+
+  .venv/bin/python src/data_prepare/prepare.py
+      от суровия CSV, всички стъпки (~30 s)
+
+  .venv/bin/python src/data_prepare/prepare.py --from v2_cap_lengths
+      чете вече записаната v1, пуска само v2 и нататък (~6 s)
+
+Конфиг: src/config/data_prepare.yaml. Отчети: docs/project/data_reports/.
+Подробно какво прави всяка стъпка: docs/project/data_prepare.md.
+"""
+
 import argparse
 import re
 import warnings
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -11,8 +26,6 @@ from langdetect import DetectorFactory, detect_langs
 
 import analysis
 
-# BeautifulSoup предупреждава, когато текстът прилича на име на файл или URL.
-# Подаваме му обикновен текст и това е очаквано.
 warnings.filterwarnings("ignore", category=MarkupResemblesLocatorWarning)
 
 # langdetect е вероятностен: без фиксиран seed два пускания могат да дадат различен език.
@@ -21,7 +34,7 @@ DetectorFactory.seed = 0
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "src" / "config" / "data_prepare.yaml"
 
-# Текстовите полета, в които може да са останали JavaScript / CSS.
+# Колони с текст от сайта (ползват се за clean, cap, език, профил).
 TEXT_COLUMNS = [
     "company_name",
     "homepage_text",
@@ -49,7 +62,6 @@ _BASE64_BLOCK = re.compile(r"(?:[A-Za-z0-9+/]{60,}={0,2}[ \t]*\r?\n){2,}[A-Za-z0
 # на негово място са останали много празни места).
 _WHITESPACE = re.compile(r"\s+")
 
-
 # Имейл, URL и кандидат за телефон (после `_phone_or_text` проверява броя на цифрите).
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
@@ -72,16 +84,12 @@ def load_raw(config: dict) -> pd.DataFrame:
 
 
 def load_processed(config: dict, version: str) -> tuple[pd.DataFrame, Path]:
-    """Зарежда вече записана версия (за продължаване с `--from`)."""
+    # един csv v1–v5 за --from (не v6 — той е 3 файла)
     spec = config["output"][version]
     if isinstance(spec, dict):
-        path = ROOT / spec["train"]
-        parts = []
-        for split_name, rel in spec.items():
-            part = pd.read_csv(ROOT / rel)
-            part["split"] = split_name
-            parts.append(part)
-        return pd.concat(parts, ignore_index=True), path
+        raise ValueError(
+            f"{version} е три файла на диска. `--from` зарежда предишната единична версия (напр. v5_blocks)."
+        )
     path = ROOT / spec
     if not path.is_file():
         raise FileNotFoundError(
@@ -92,29 +100,12 @@ def load_processed(config: dict, version: str) -> tuple[pd.DataFrame, Path]:
 
 
 def remove_js_css(text: str) -> str:
-    """Маха HTML, JavaScript, CSS и base64 блокове, останали в текста от сайта.
-
-    Три части, защото кодът е различен:
-      0. Base64 блок: само многоредов (виж `_BASE64_BLOCK`). Трябва да мине преди
-         свиването на интервалите, защото разчита на новите редове.
-      1. Код като обикновен текст (GTM скриптове, CSS правила, `{{ шаблони }}`):
-         парсерът не го разпознава. Евристика: в нормален текст почти няма
-         фигурни скоби, затова всеки блок `{ ... }` се приема за код.
-      2. Истински HTML (`<script>`, `<style>`, коментари, други тагове): за него
-         ползваме парсер (BeautifulSoup), а не регулярни изрази.
-
-    Редът е важен: ако HTML парсерът мине първи, той приема `<l;j++){...` от
-    минимизиран JavaScript за начало на таг, изяжда `{` и оставя `}` без двойка.
-
-    Интервалите не се нормализират, това е отделна стъпка.
-    """
-    # Евтини проверки с `in`: в повечето текстове няма нито `{`, нито `<`, а
-    # регулярните изрази и парсерът минават през целия текст.
+    # Махаме остатъчен код от скрап. { } с regex, после <тегове> с BS — редът е важен, виж data_prepare.md 2а
     if "\n" in text:
         text = _BASE64_BLOCK.sub(" ", text)
     if "{" in text:
         text = _CSS_AT_RULE_HEADER.sub(" ", text)
-        # Вложените блокове се махат отвътре навън, докато текстът спре да се променя.
+        # вложени { } — на всеки кръг махаме най-вътрешните
         previous = None
         while previous != text:
             previous = text
@@ -125,28 +116,18 @@ def remove_js_css(text: str) -> str:
 
 
 def collapse_whitespace(text: str) -> str | None:
-    """Свива всяка поредица от интервали, табове и нови редове до един интервал
-    и маха интервалите в краищата. Клетка без съдържание става липсваща (None).
-
-    Последното е нужно, за да са еднакви резултатът от пълното пускане и от
-    продължаването с `--from`: записан в CSV, празен низ така или иначе се чете
-    като липсваща стойност.
-    """
+    ### Свива всяка поредица от интервали, табове и нови редове до един интервал и маха интервалите в краищата. Клетка без съдържание става липсваща (None).
     return _WHITESPACE.sub(" ", text).strip() or None
 
 
 def _phone_or_text(match: re.Match) -> str:
-    """Телефон е поредица с 9–15 цифри. По-кратките (години, цени) остават."""
+    # ако в match-а има 9–15 цифри → махаме, иначе оставяме (година, цена)
     digits = sum(char.isdigit() for char in match.group())
     return " " if 9 <= digits <= 15 else match.group()
 
 
 def remove_contacts(text: str) -> str | None:
-    """Маха имейли, URL и телефони. Те идентифицират фирмата, а не нейната дейност.
-
-    Редът е важен: първо имейлът (съдържа домейн, иначе URL го чупи), после URL,
-    накрая телефоните, защото тяхното правило е най-общото.
-    """
+    # имейл → url → телефон (този ред, иначе regex-ите си пречат)
     text = _EMAIL.sub(" ", text)
     text = _URL.sub(" ", text)
     text = _PHONE.sub(_phone_or_text, text)
@@ -157,20 +138,7 @@ SCANNER_SEPARATOR = "#sep#"
 
 
 def clean_text(text: str) -> str | None:
-    """Чисти една клетка от всичко, което не е текст за бизнеса: код, излишни
-    интервали, имейли, URL и телефони. Клетка без съдържание става None.
-
-    `#sep#` е разделител от скенера: когато на страницата има няколко елемента от един
-    тип (всички `<h1>`, няколко мета описания), той ги е слепил с `#sep#` между тях.
-    Не е текст на сайта. Ако остане, токенизаторът го превръща в дума `sep` в над 80%
-    от клетките на заглавията и менюто, и броят ѝ показва само колко елемента е имало
-    на страницата. Затова го заместваме с интервал, преди да пипаме друго.
-
-    Редът е важен. Интервалите се свиват преди контактите, защото телефонното
-    правило приема интервали и нови редове в номера и иначе би слепило числа от
-    съседни редове. Всичко това е преди съкращаването по дължина: границата не
-    трябва да реже имейл или телефон наполовина.
-    """
+    # `#sep#` е разделител от скенера: когато на страницата има няколко елемента от един тип (всички `<h1>`, няколко мета описания), той ги е слепил с `#sep#` между тях.
     text = collapse_whitespace(remove_js_css(text.replace(SCANNER_SEPARATOR, " ")))
     if text is None:
         return None
@@ -178,36 +146,20 @@ def clean_text(text: str) -> str | None:
 
 
 def cap_lengths(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Оставя първите N знака на всяка колона, като N е в `caps` в конфигурацията.
-
-    Редът и етикетът се пазят: само една колона е аномална, не целият ред.
-    Границите са фиксирани числа (не се смятат при всяко пускане), за да се
-    прилагат същите при реална употреба. Как са получени: виж data_prepare.md.
-    """
+    ### Оставя първите N знака на всяка колона, като N е в `caps` в конфигурацията.
     for column, limit in config["caps"].items():
         df[column] = df[column].str.slice(0, limit)
     return df
 
 
 def dedup_website(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Оставя един ред на `website` (първия по ред във файла).
-
-    Цел: един и същ сайт да не попадне и в train, и в test. Когато във файла няма
-    повтарящи се `website`, нито едно разделяне не може да го наруши.
-
-    Цена: повтарящите се `website` са общи домейни (`uk.com`, `us.com`,
-    `blogspot.com`...), под които живеят различни компании, така че се губят и
-    истински фирми (виж data_prepare.md). Реалният брой е в отчета.
-    """
+    ### Оставя един ред на `website` (първия по ред във файла).
     return df.drop_duplicates(subset="website", keep="first").reset_index(drop=True)
 
 
 def english_probability(text: str, sample_chars: int) -> float:
-    """Вероятност текстът да е английски (0..1) според langdetect, по първите знаци.
-
-    Когато езикът не може да се познае (например само цифри), връща 1: без доказателство
-    за друг език реда не махаме.
-    """
+    # detect_langs е функция на langdetect, която връща списък с вероятности за различни езици. Ако текстът е твърде кратък или не съдържа достатъчно информация, тя може да хвърли изключение.
+    # В такъв случай връщаме 1.0, което означава, че няма доказателство за друг език.
     try:
         probabilities = detect_langs(text[:sample_chars])
     except Exception:
@@ -215,54 +167,29 @@ def english_probability(text: str, sample_chars: int) -> float:
     return next((p.prob for p in probabilities if p.lang == "en"), 0.0)
 
 
-# Порядъкът има значение: детекторът гледа първите знаци, а кратките описателни полета
-# са по-показателни за езика от дългия `homepage_text`, който е последен.
-LANGUAGE_COLUMNS = ["company_name", "meta_description", "h1", "h2", "h3", "nav_link_text", "meta_keywords", "homepage_text"]
-
-
 def keep_english(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Маха редовете, които не са на английски.
+    lang = config["language"]
+    combinedText = df[TEXT_COLUMNS].fillna("").agg(" ".join, axis=1) #събираме текста на едно
+    word_count = combinedText.str.split().str.len() # разделяме на думи и броим колко са
+    p_en = combinedText.apply(english_probability, args=(lang["sample_chars"],))
 
-    Езикът се определя върху всички текстови полета на реда, слепени заедно (така
-    редът е оценен и когато `homepage_text` липсва). Редът се маха, когато
-    вероятността за английски е под `min_english_prob` и текстът има поне
-    `min_words` думи. По-кратък текст не е достатъчно доказателство (`Site Moved`
-    дава „датски“), затова такива редове остават.
-
-    Праговете са в `language` в конфигурацията; как са избрани: data_prepare.md.
-    """
-    settings = config["language"]
-    text = df[LANGUAGE_COLUMNS].fillna("").agg(" ".join, axis=1)
-    words = text.str.split().str.len()
-    p_english = text.map(lambda t: english_probability(t, settings["sample_chars"]))
-    foreign = (words > settings["min_words"]) & (p_english < settings["min_english_prob"])
-    return df[~foreign].reset_index(drop=True)
+    short = word_count <= lang["min_words"]
+    english_ok = p_en >= lang["min_english_prob"]
+    return df[short | english_ok].reset_index(drop=True)
 
 
 # Число е цяла дума от цифри: `2019`, `24/7` (и 24, и 7). `b2b`, `3d` и `co2` остават.
 _NUMBER = re.compile(r"\b\d+\b")
-# Редът във `page_summary` има значение: описанието е най-информативно и е първо.
+
+def normalize_text(text: str) -> str | None:
+    # lower, махаме отделни числови думи, празно → None
+    return collapse_whitespace(_NUMBER.sub(" ", text.lower()))
+
 SUMMARY_COLUMNS = ["meta_description", "h1", "h2", "h3", "nav_link_text", "meta_keywords"]
 BLOCK_COLUMNS = ["company_name", "website", "homepage_text", "page_summary"]
 
-
-def normalize_text(text: str) -> str | None:
-    """Малки букви, без числа, свити интервали. Празното става None."""
-    return collapse_whitespace(_NUMBER.sub(" ", text.lower()))
-
-
 def assemble_blocks(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Нормализира текстовите полета и ги групира в блокове за модела.
-
-    Блокове: `company_name`, `website`, `homepage_text` и `page_summary` (= описание,
-    заглавия, меню и ключови думи, слепени: всичко, което сайтът казва за себе си
-    накратко). Полетата не са еднакво важни и всеки блок има свой TF-IDF по-късно; в
-    един общ текст `company_name` би се загубил сред хиляди думи. `meta_description`
-    не е отделен блок: липсва в 9% от редовете, а отделен малък блок е равен по
-    тегло на големия и добавя шум (виж data_prepare.md). Липсващите блокове остават
-    празни (None), не се попълват. `website` не се пипа: домейнът е вече в малки
-    букви, а цифрите в него са част от името.
-    """
+    # v5: normalize на текстовете, слепяме page_summary, website копираме както е
     texts = df[TEXT_COLUMNS].map(normalize_text, na_action="ignore")
     texts["page_summary"] = texts[SUMMARY_COLUMNS].fillna("").agg(" ".join, axis=1).map(collapse_whitespace)
     texts["website"] = df["website"]
@@ -270,66 +197,41 @@ def assemble_blocks(df: pd.DataFrame, config: dict) -> pd.DataFrame:
 
 
 def assign_split(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Добавя колона `split` (train / validation / test) и проверява разделянето.
-
-    Пропорциите са в `split` в конфигурацията. Стратифицирано по `Category`.
-    След стъпката се записват три файла (един на дял); колоната остава в таблицата
-    за отчета. Test не се чете при обучение, освен при явен `--split test`.
-    """
-    sp = config["split"]
-    fractions = {name: float(sp[name]) for name in ("train", "validation", "test")}
-    assert abs(sum(fractions.values()) - 1.0) < 1e-9, "долните от split трябва да са 1.0"
-
-    seed = int(sp["random_state"])
+    # v6: train_test_split 2 пъти; в main() първо един csv със split, после три дяла
+    split_config_map = config["split"]
+    seed_config = int(split_config_map["random_state"])
     labels = df["Category"]
-    train_idx = val_idx = test_idx = None
 
-    if fractions["test"] > 0:
-        rest, test_idx = train_test_split(
-            df.index,
-            test_size=fractions["test"],
-            stratify=labels,
-            random_state=seed,
-        )
-    else:
-        rest = df.index
-        test_idx = df.index[:0]
+    test_percent = float(split_config_map["test"])
+    validation_percent = float(split_config_map["validation"])
+    train_percent = float(split_config_map["train"])
 
-    remain = fractions["train"] + fractions["validation"]
-    if fractions["validation"] > 0:
-        val_size = fractions["validation"] / remain if remain > 0 else 0
-        train_idx, val_idx = train_test_split(
-            rest,
-            test_size=val_size,
-            stratify=labels.loc[rest],
-            random_state=seed,
-        )
-    else:
-        train_idx = rest
-        val_idx = df.index[:0]
+    rest_idx, test_idx = train_test_split(
+        df.index,
+        test_size=test_percent,
+        stratify=labels,
+        random_state=seed_config,
+    )
+    # от останалите 85% колко да е validation (при 70/15/15 → 15/85)
+    val_share = validation_percent / (train_percent + validation_percent)
+    train_idx, val_idx = train_test_split(
+        rest_idx,
+        test_size=val_share,
+        stratify=labels.loc[rest_idx],
+        random_state=seed_config,
+    )
 
+    # накратко добавяме нова колона в dataframe кой ред към кои данни принадлежи
     out = df.copy()
-    out["split"] = ""
     out.loc[train_idx, "split"] = "train"
     out.loc[val_idx, "split"] = "validation"
     out.loc[test_idx, "split"] = "test"
-    assert (out["split"] != "").all()
 
-    train_sites = set(out.loc[out["split"] == "train", "website"])
-    test_sites = set(out.loc[out["split"] == "test", "website"])
-    overlap = train_sites & test_sites
-    assert not overlap, f"общи website между train и test: {len(overlap)}"
-
-    print(
-        "Разделяне:",
-        out["split"].value_counts().to_dict(),
-        f"| общи website train∩test: {len(overlap)}",
-    )
     return out
 
 
 def save_split_files(df: pd.DataFrame, paths: dict[str, str]) -> dict[str, Path]:
-    """Записва по един CSV на дял от колоната `split`."""
+    # реже по колона split → train / validation / test CSV
     written = {}
     for name, relative_path in paths.items():
         part = df.loc[df["split"] == name]
@@ -337,8 +239,19 @@ def save_split_files(df: pd.DataFrame, paths: dict[str, str]) -> dict[str, Path]
     return written
 
 
+def archive_split(csv_paths: dict[str, Path], config: dict) -> None:
+    # zip до всеки дял, пътищата в archives в yaml
+    for name, rel in config["archives"].items():
+        csv_path = csv_paths[name]
+        zip_path = ROOT / rel
+        zip_path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            z.write(csv_path, arcname=csv_path.name)
+        print(f"Архивиран: {zip_path.relative_to(ROOT)}")
+
+
 def per_cell(func):
-    """Прави функция за една клетка (текст -> текст) стъпка за цялата таблица."""
+    # clean_text работи клетка по клетка — това го обвива за цял df (v1)
 
     def step(df: pd.DataFrame, config: dict) -> pd.DataFrame:
         df[TEXT_COLUMNS] = df[TEXT_COLUMNS].map(func, na_action="ignore")
@@ -347,8 +260,7 @@ def per_cell(func):
     return step
 
 
-# Стъпките по ред: (име на версията, функция df, config -> df). Всяка версия се
-# получава от предишната. Името е ключ в `output` в data_prepare.yaml.
+# ред на стъпките = ред в yaml output (v2 включва всичко от v1)
 STEPS = [
     ("v1_clean_text", per_cell(clean_text)),
     ("v2_cap_lengths", cap_lengths),
@@ -368,10 +280,9 @@ def save_processed(df: pd.DataFrame, relative_path: str) -> Path:
 
 
 def profile_step(df: pd.DataFrame, label: str, config: dict, file_path: Path) -> dict:
-    """Анализ на данните на този етап: записва отчет в docs/ и го връща."""
-    # После `v5_blocks` колоните са други: профилираме само онези, които има.
+    # числа за етапа → analysis.py → md в data_reports
     columns = [c for c in TEXT_COLUMNS + ["page_summary"] if c in df.columns]
-    p = analysis.profile(df, columns, label, file_path)
+    p = analysis.get_profile(df, columns, label, file_path)
     report = analysis.write_report(p, ROOT / config["reports"]["dir"])
     print(f"Отчет: {report.relative_to(ROOT)}")
     return p
@@ -383,30 +294,36 @@ def main(start_from: str | None = None) -> None:
     first = names.index(start_from) if start_from else 0
 
     if first == 0:
-        # Пълно пускане: от суровия файл.
+        # от raw
         df = load_raw(config)
         profiles = [profile_step(df, "00_raw", config, ROOT / config["input"]["path"])]
     else:
-        # Продължаване: започваме от записания файл на предишната версия.
+        # --from: зареждаме csv от предишната стъпка (v5 ако пускаме от v6)
         previous = names[first - 1]
         df, path = load_processed(config, previous)
         profiles = [profile_step(df, f"{first:02d}_{previous}", config, path)]
 
-    for number, (name, func) in enumerate(STEPS[first:], start=first + 1):
-        df = func(df, config)
-        output_spec = config["output"][name]
-        if isinstance(output_spec, dict):
-            paths = save_split_files(df, output_spec)
-            profile_path = paths["train"]
-            profile = profile_step(df, f"{number:02d}_{name}", config, profile_path)
-            profile["file_bytes"] = sum(p.stat().st_size for p in paths.values())
-            profiles.append(profile)
-        else:
-            path = save_processed(df, output_spec)
-            profiles.append(profile_step(df, f"{number:02d}_{name}", config, path))
+    report_dir = ROOT / config["reports"]["dir"]
+    steps_to_run = STEPS[first:]
 
-    # Сравнение на етапите в една таблица.
-    summary = analysis.write_summary(profiles, ROOT / config["reports"]["dir"])
+    for number, (name, func) in enumerate(steps_to_run, start=first + 1):
+        df = func(df, config)
+        if name == "v6_split":
+            continue  # тук само маркираме split; файловете пишем след цикъла
+        label = f"{number:02d}_{name}"
+        path = save_processed(df, config["output"][name])
+        profiles.append(profile_step(df, label, config, path))
+
+    # ако стигнахме до v6 — един локален csv за профил/MB, после три дяла + zip
+    if steps_to_run and steps_to_run[-1][0] == "v6_split":
+        number = first + len(steps_to_run)
+        label = f"{number:02d}_v6_split"
+        combined_path = save_processed(df, config["output"]["v6_combined"])
+        profiles.append(profile_step(df, label, config, combined_path))
+        paths = save_split_files(df, config["output"]["v6_split"])
+        archive_split(paths, config)
+
+    summary = analysis.write_summary(profiles, report_dir)
     print(f"Сравнение: {summary.relative_to(ROOT)}")
 
 

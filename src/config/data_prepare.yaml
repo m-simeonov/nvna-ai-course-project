@@ -1,20 +1,39 @@
+# Конфигурация на пайплайна за подготовка на данните (src/data_prepare/prepare.py).
+# Всички пътища, прагове и пропорции са тук, за да няма „магически числа“ в кода.
+
+# Изходен (суров) датасет преди каквито и да е трансформации.
 input:
   path: data/website_classification/raw/classification-dataset-v1.csv
 
 output:
   # Всяка версия се получава от предишната с още една стъпка (v2 включва v1).
-  # Редът на стъпките е в STEPS в prepare.py.
+  # Редът на стъпките е в STEPS в prepare.py. Старите версии не се презаписват,
+  # за да може всяка стъпка да се измери и сравни поотделно.
   v1_clean_text: data/website_classification/processed/v1_clean_text.csv
   v2_cap_lengths: data/website_classification/processed/v2_cap_lengths.csv
   v3_dedup_website: data/website_classification/processed/v3_dedup_website.csv
   v4_language: data/website_classification/processed/v4_language.csv
   v5_blocks: data/website_classification/processed/v5_blocks.csv
+  # Локално: всички редове с колона split (само за отчет/MB; не е в Git). Може да се изтрие след пускане.
+  v6_combined: data/website_classification/processed/v6_split_all.csv
   v6_split:
     train: data/website_classification/processed/v6_split_train.csv
     validation: data/website_classification/processed/v6_split_validation.csv
     test: data/website_classification/processed/v6_split_test.csv
 
-# Стъпка v6_split: пропорции (сума = 1), стратифицирано по Category.
+# ZIP до всеки дял след v6 (ключовете train / validation / test като при v6_split).
+# В архива файлът пази същото име като CSV, напр. v6_split_train.csv.
+archives:
+  train: data/website_classification/processed/train.csv.zip
+  validation: data/website_classification/processed/validation.csv.zip
+  test: data/website_classification/processed/test.csv.zip
+
+# Стъпка v6_split: пропорции (сума = 1), стратифицирано по Category, за да се запази
+# същото разпределение на класовете във всички части.
+# - train (70%): обучение на модели и TF-IDF векторизатори.
+# - validation (15%): сравнение на модели, настройка на хиперпараметри и прагове.
+# - test (15%): заключена оценка, пуска се само веднъж в края.
+# - random_state: фиксиран seed, за да работят всички модели върху абсолютно същия split.
 split:
   train: 0.70
   validation: 0.15
@@ -22,11 +41,11 @@ split:
   random_state: 42
 
 # Максимална дължина (в знаци) по колона за стъпката v2_cap_lengths.
-# Фиксирани числа, изчислени веднъж върху v1 (виж отчета 01_v1_clean_text.md,
-# раздел Outliers). При реална употреба се прилагат същите числа.
+# Фиксирани числа, изчислени веднъж върху v1 (виж docs/project/data_prepare.md,
+# стъпка 3). При реална употреба се прилагат същите числа.
 # company_name не се съкращава.
 #
-# Правило: `lognormal_975` (analysis.outlier_threshold). ln(1 + дължина) е
+# Правило при първоначалния избор: `lognormal_975`. ln(1 + дължина) е
 # приблизително нормално, затова граница = m + 1.96 * s, където m е медианата, а
 # s = IQR / 1.349 е устойчива оценка на сигмата. Това е 97.5-ият перцентил: над
 # границата са около 2.5% от клетките. При nav_link_text, h2 и h3 log-дължината е

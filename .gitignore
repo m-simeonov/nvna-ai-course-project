@@ -8,8 +8,11 @@ docs/researches/
 docs/learning_materials/
 
 data/website_classification/raw/*.csv
-data/website_classification/processed/
-
+# Обработените CSV файлове не влизат в Git. Архивите *.csv.zip влизат (след v6 в prepare.py).
+data/website_classification/processed/*.csv
+!data/website_classification/processed/*.csv.zip
+.cursor/
+/.cursor/
 __pycache__/
 
 # Task docs: only the two main .md files are tracked; the rest is local context
@@ -17,6 +20,9 @@ docs/task/context/
 
 # Local experiments (not part of the project)
 experiments/
+
+# Local utilities and their generated files
+/tools/
 
 /models/
 /reports/

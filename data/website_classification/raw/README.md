@@ -1,21 +1,21 @@
 # Суров файл: Company Classification
 
-Пълният файл `classification-dataset-v1.csv` не е в git:
+Използваме [*Company classification* на Charan Puvvala](https://www.kaggle.com/datasets/charanpuvvala/company-classification), [версия 1 от 30.03.2020 г.](https://www.kaggle.com/api/v1/datasets/view/charanpuvvala/company-classification). Наборът включва текстове от фирмени сайтове и посочва като източник [People Data Labs (2019)](https://www.kaggle.com/datasets/peopledatalabssf/free-7-million-company-dataset). За проекта е необходим файлът на Puvvala, а не целият фирмен каталог на People Data Labs.
 
-- 381 MB, а GitHub приема до 100 MB;
-- лицензът е „Unknown“, затова не разпространяваме копие публично.
+Лицензът на *Company classification* е `Unknown`. CC BY 4.0 в актуалната документация на People Data Labs не е потвърден лиценз на този файл. **Пълният** CSV не се качва в Git. Финалните дялове за обучение са в репото като ZIP (`processed/*.csv.zip`); виж [METADATA](../METADATA.md). Оригиналът тук е за локална обработка.
 
 | | |
 |---|---|
 | Оригинален източник | [Kaggle: charanpuvvala/company-classification](https://www.kaggle.com/datasets/charanpuvvala/company-classification) |
-| Копие (само за акаунти на ВВМУ) | *линкът към Google Drive ще бъде добавен* |
-| Размер | 381 MB, 73 974 реда, 13 категории |
-| SHA256 | виж `SHA256SUMS` в тази папка |
+| Файл и размер по Kaggle | `classification-dataset-v1.csv`, 399 850 400 байта |
+| Структура | 73 974 реда, 10 колони, 13 категории |
+| Проверка на целостта | Размер по Kaggle; по избор локално `shasum -a 256` (не е задължително за курсовия проект) |
 
 ## Как да го получиш
 
-1. Изтегли файла от Kaggle или от копието в Drive и го сложи в тази папка.
-2. Провери целостта от тази папка: `shasum -a 256 -c SHA256SUMS`.
+1. При правомерен достъп изтегли версия 1 от Kaggle и разархивирай CSV файла в тази папка.
+2. По избор: `shasum -a 256 classification-dataset-v1.csv` и сравни с локална бележка. Размерът сам по себе си не доказва идентичност.
+3. За дяловете train/validation/test без пълен пайплайн виж [възпроизвеждане в METADATA](../METADATA.md#възпроизвеждане-на-дяловете).
 
 ### Сваляне от Kaggle (команда)
 
